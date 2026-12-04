@@ -29,6 +29,7 @@ Homepage = "https://github.com/kmasinde/socket-tarpit"
 [project.scripts]
 socket-tarpit-server = "socket_tarpit.cli:server_main"
 socket-tarpit-decoy = "socket_tarpit.cli:decoy_main"
+socket-tarpit-gateway = "socket_tarpit.cli:gateway_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/socket_tarpit"]

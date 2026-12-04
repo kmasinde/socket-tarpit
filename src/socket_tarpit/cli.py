@@ -7,6 +7,7 @@ from .decoy import Decoy
 from .detector import RateDetector, MultiSignalDetector
 from .handoff import CONTROL_SOCK_PATH
 from .server import TarpitServer, MODES
+from .gateway import TarpitGateway
 
 
 def _logging():
@@ -45,3 +46,19 @@ def decoy_main(argv=None):
     a = ap.parse_args(argv)
     _logging()
     Decoy(control_path=a.control, interval=a.interval).run()
+
+
+def gateway_main(argv=None):
+    ap = argparse.ArgumentParser(
+        prog="socket-tarpit-gateway",
+        description="Gateway that proxies legitimate traffic to a backend and diverts "
+                    "abusive clients to the tarpit (run socket-tarpit-decoy first).")
+    ap.add_argument("--listen", default="0.0.0.0:8080", help="host:port to accept clients on")
+    ap.add_argument("--backend", default="127.0.0.1:9100", help="host:port of the real backend")
+    ap.add_argument("--control", default=CONTROL_SOCK_PATH, help="decoy control socket path")
+    ap.add_argument("--version", action="version", version="socket-tarpit %s" % __version__)
+    a = ap.parse_args(argv)
+    _logging()
+    lh, lp = a.listen.rsplit(":", 1)
+    bh, bp = a.backend.rsplit(":", 1)
+    TarpitGateway((lh, int(lp)), (bh, int(bp)), a.control).serve_forever()

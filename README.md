@@ -52,6 +52,28 @@ socket-tarpit-server --mode rate_limit
 Options: `--host`, `--port` (default 9000), `--detector {rate,multi}`,
 `--control <path>`, `--interval` (decoy trickle seconds).
 
+## Protecting a real backend (gateway)
+
+The deployment form is a gateway that sits in front of an **unmodified** backend
+(any TCP service — an HTTP API, a database proxy, …). It proxies legitimate
+traffic through to the backend and diverts abusive clients, mid-session, into the
+tarpit. The backend needs no changes.
+
+```bash
+socket-tarpit-decoy                                        # terminal 1
+socket-tarpit-gateway --listen 0.0.0.0:8080 --backend 127.0.0.1:9100   # terminal 2
+```
+
+```
+client ──▶ [ gateway :8080 ] ──▶ [ your backend :9100 ]      (good traffic)
+                  │
+                  └── SCM_RIGHTS handoff ──▶ [ decoy / tarpit ]   (abusive traffic)
+```
+
+A legitimate client is served by the backend as usual; a client that turns
+abusive has that one socket handed to the decoy and is held in the tarpit, while
+the backend never sees it again.
+
 ## Library
 
 ```python
@@ -92,6 +114,29 @@ recreated, so the client sees no reset and no re-handshake.
   the server process, so the raw socket alone is not enough for the decoy.
 - **One thread per captured connection** — fine for a demonstration; a
   deployable decoy would use async I/O and bound the tarpit duration.
+
+## Publishing (maintainers)
+
+Releases are published to PyPI automatically when a version tag is pushed, via
+`.github/workflows/release.yml` using PyPI **trusted publishing** (no tokens
+stored). One-time setup:
+
+1. On **pypi.org**, go to *Your projects → Publishing → Add a pending publisher*
+   and register: PyPI project name `socket-tarpit`, owner `kmasinde`,
+   repository `socket-tarpit`, workflow `release.yml`, environment `pypi`.
+2. In the GitHub repo, create an **Environment** named `pypi`
+   (Settings → Environments).
+
+Then cut a release:
+
+```bash
+# bump the version in pyproject.toml first, e.g. 0.1.0 -> 0.1.1
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The workflow builds the wheel + sdist and publishes them. After that,
+`pip install socket-tarpit` works from any machine.
 
 ## License
 

@@ -30,6 +30,7 @@ from .detector import RateDetector, MultiSignalDetector
 from .handoff import send_connection, CONTROL_SOCK_PATH
 from .decoy import Decoy, tarpit
 from .server import TarpitServer
+from .gateway import TarpitGateway
 
 __version__ = "0.1.0"
 
@@ -41,5 +42,6 @@ __all__ = [
     "Decoy",
     "tarpit",
     "TarpitServer",
+    "TarpitGateway",
     "__version__",
 ]
